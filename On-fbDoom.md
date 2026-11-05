@@ -28,6 +28,8 @@ make BACKEND=x11
 ./fbdoom-x11 -scale 3
 ```
 
+Here `-scale 3` sets the window size to three times the base 320×240 picture (960×720). It accepts integer values from 1 to 8, and `-fullscreen` ignores it.
+
 For a cross-build, the README gives this example:
 
 ```shell
