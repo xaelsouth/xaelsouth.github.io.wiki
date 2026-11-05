@@ -55,7 +55,7 @@ Music is generated with an emulated OPL2 (AdLib) chip and mixed with sound effec
 
 Optional visual features include `-flashlight`, `-brightmaps`, and `-translucent`; these are off by default. `-showfps` displays a frame-rate counter.
 
-### Vertical view (freelook)
+## Vertical view (freelook)
 
 Original DOOM has no way to look up or down. fbDOOM adds an optional vertical view, enabled with `-freelook`. Mouse up/down, PgUp/PgDn and End (to re-center) tilt the view as a horizon shift rather than true 3D pitch, which keeps it cheap for the software renderer. It affects local view state only, so demos and netgames are unaffected. Without `-freelook`, the mouse moves the player forward and back as in classic DOOM. Add `-invertlook`, or set `mouse_invert_look 1` in `default.cfg`, to invert the vertical mouse axis.
 
