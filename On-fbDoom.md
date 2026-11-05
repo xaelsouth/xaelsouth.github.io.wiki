@@ -45,12 +45,18 @@ The i.MX23 has a Pixel Pipeline (PXP) that can do the final image scaling and co
 
 When DRM and a suitable framebuffer are available, the PXP output can be sent directly to a DRM scanout buffer, avoiding an extra frame copy. Otherwise the result is copied to the framebuffer. Use `-pxpfb` to force that copy path, or `-pxpdev /dev/videoN` to select a PXP V4L2 device explicitly. This acceleration is specific to the fbdev backend and is optional; the ordinary software renderer remains the default.
 
-## Sound and rendering options
+## Sound
 
-Music is generated with an emulated OPL2 (AdLib) chip and mixed with sound effects through ALSA; it does not require MIDI hardware. `-nomusic` and `-nosfx` disable either component, while `-nosound` disables audio initialization altogether. Other optional visual features include `-flashlight`, `-brightmaps`, and `-translucent`; these are off by default. `-showfps` displays a frame-rate counter.
+Music is generated with an emulated OPL2 (AdLib) chip and mixed with sound effects through ALSA; it does not require MIDI hardware. `-nomusic` and `-nosfx` disable either component, while `-nosound` disables audio initialization altogether.
+
+## Rendering options
+
+Optional visual features include `-flashlight`, `-brightmaps`, and `-translucent`; these are off by default. `-showfps` displays a frame-rate counter.
 
 ### Vertical view (freelook)
 
 Original DOOM has no way to look up or down. fbDOOM adds an optional vertical view, enabled with `-freelook`. Mouse up/down, PgUp/PgDn and End (to re-center) tilt the view as a horizon shift rather than true 3D pitch, which keeps it cheap for the software renderer. It affects local view state only, so demos and netgames are unaffected. Without `-freelook`, the mouse moves the player forward and back as in classic DOOM. Add `-invertlook`, or set `mouse_invert_look 1` in `default.cfg`, to invert the vertical mouse axis.
+
+## Further reading
 
 For build switches, platform notes, and more detail on the PXP path, see the project’s [README](https://github.com/xaelsouth/fbDOOM/blob/master/README.TXT) and [fbdoom source directory](https://github.com/xaelsouth/fbDOOM/tree/master/fbdoom).
