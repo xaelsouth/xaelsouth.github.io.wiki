@@ -8,6 +8,9 @@ The project is especially interesting as a way to bring a familiar game to small
 
 This is a fork of [maximevince/fbDOOM](https://github.com/maximevince/fbDOOM), Maxime Vince's framebuffer port, which in turn builds on the original id Software DOOM source release. The fork keeps the minimal-dependency approach and extends it with the i.MX23 PXP/DRM video path, OPL music emulation for CPUs without an FPU, and the optional rendering features described below. The music code comes from [Chocolate Doom](https://www.chocolate-doom.org).
 
+> [!NOTE]
+> The changes in this fork were made exclusively by AI. I don't claim any credit for that work. Credit for the underlying code belongs to id Software, Chocolate Doom, and the upstream fbDOOM authors.
+
 ## Building and running
 
 For a native Linux framebuffer build, install a C compiler and run:
