@@ -15,8 +15,8 @@ results are from the initial SD-card boot, before the later driver work.
 
 | Board | Working or demonstrated | Limitations and untested features |
 | --- | --- | --- |
-| Olinuxino Mini | microSD, USB host, RTC/watchdog and GPIO | Audio and TV-out did not work initially; JTAG, PWM, I2C, DCP and LRADC were untested |
-| iMX233 EVK | SD, USB and NAND boot; LCD with DRM/KMS, UART, patched SPI Ethernet, I2C EEPROM and LRADC buttons | SPI Ethernet shares pins with SD; 8k NAND pages were not tested |
+| Olinuxino Mini | microSD, USB host, RTC/watchdog and GPIO | Audio and TV-out did not work initially<br>JTAG, PWM, I2C, DCP and LRADC were untested |
+| iMX233 EVK | SD, USB and NAND boot<br>LCD with DRM/KMS, UART, SPI Ethernet, I2C EEPROM and LRADC buttons<br>Audio and TV-out | SPI Ethernet shares pins with SD<br>8k NAND pages were untested |
 
 The details below distinguish initial findings from later results with patches.
 
@@ -493,7 +493,7 @@ Using nandsim to get kobs-ng working was helpful, but the ultimate proof that iM
 
 While kobs-ng did not work with the iMX23 EVK, it _did_ work fine when programming a custom board with NAND page size = 2k and erase block size = 128k. To recap, the iMX23 EVK has Samsung NAND flash with page size = 4k and erase block size = 512k.
 
-After trying multiple weird things and reading the reference manual for another three half-days, I finally found the answer - 64. BootROM's search-count setting is expressed in 64-page blocks. Meanwhile, kobs-ng uses an erase block as its stride: the Samsung NAND has 512k/4k = 128 pages per erase block. The OTP fuse controls how many 64-page blocks BootROM skips:
+After trying multiple weird things and reading the reference manual for another three half-days, I finally found the answer. No, not 42 yet 64. BootROM's search-count setting is expressed in 64-page blocks. Meanwhile, kobs-ng uses an erase block as its stride: the Samsung NAND has 512k/4k = 128 pages per erase block. The OTP fuse controls how many 64-page blocks BootROM skips:
 <img width="942" height="64" alt="Screenshot from 2026-07-19 13-16-22" src="https://github.com/user-attachments/assets/0a609c01-ad2e-4419-a80d-3b183bc03075" />
 
 The reference-manual excerpt describes `BOOT_SEARCH_COUNT` as the number of
@@ -1243,7 +1243,7 @@ Volume ID 0, size 188 LEBs (47742976 bytes, 45.5 MiB), LEB size 253952 bytes (24
 [  319.170000] UBIFS (ubi3:0): media format: w5/r0 (latest is w5/r0), UUID CFC4F740-B048-4097-B48C-C5D3D2FF1B96, small LPT model
 ```
 
-Writing and reading files under ```/mnt``` worked fine until the next reboot. When I tried to mount the same partition again, I ran into too many bit-flip errors: "ubi0: fixable bit-flip detected at PEB XYZ".
+Writing and reading files under ```/mnt``` worked fine until the next reboot. When I tried to mount the same partition again, I ran in too many bit-flip errors: "ubi0: fixable bit-flip detected at PEB XYZ".
 
 ##### GPMI driver bugs
 Even though there were many bit-flip errors, UBIFS could heal the partition by reading and rewriting its data. However, the NAND flash could not have been worn out. There must have been something wrong. What do you do when you don't know what to try next? Right, you 'consult' the internet. The closest I could find was this post: <https://linux-mtd.infradead.narkive.com/fgiINLRg/bit-flip-detection-after-boot>. Not so helpful, though, since it offered no solution or even a tip on how to narrow the issue down.
@@ -1398,10 +1398,14 @@ Temperature is 28.93 degC
 ```
 
 #### DCP crypto
-Since I wanted the EVK booting from NAND, I needed to make the DCP crypto hardware usable with the kobs-ng tool. Luckily, I found all the required patches:
+The [reference manual](https://www.nxp.com/docs/en/reference-manual/IMX23RM.pdf) says boot images are encrypted and include an authenticating hash; the image must be encrypted and authenticated with the appropriate key set before the BootROM can load and boot it.
+
+This is why kobs-ng needs DCP crypto support when the device's OTP crypto key is set. The manual notes that the customer-programmed OTP AES key is never visible to software; DCP can use that key for AES operations. kobs-ng must use those operations to process the encrypted bootstream key/header material and its authentication data without reading the OTP key itself. Despite not having OTP crrypto key set, I wanted to make the DCP crypto hardware usable with kobs-ng. Again, you don't this if you use standard all-zeros OTP crypto key or pass the crypto key via command line.
+
+Luckily, [usbarmory](https://github.com/usbarmory/mxs-dcp) provides required patches. I 'married' them to work with Linux kernel 6.6 I have been using:
 
 1. <https://github.com/xaelsouth/buildroot/blob/feature/imx23/board/freescale/common/patches/linux/6.6.143/0017-dcp-to-support-otp-crypto-keys-1of2.patch>
-2. <https://github.com/xaelsouth/buildroot/blob/feature/imx23/board/freescale/common/patches/linux/6.6.143/0018-dcp-to-support-otp-crypto-keys-2of2.patch> credited to [usbarmory](https://github.com/usbarmory/mxs-dcp). I 'married' the first patch with usbarmory's one and adapted them slightly to Linux kernel 6.6.y.
+2. <https://github.com/xaelsouth/buildroot/blob/feature/imx23/board/freescale/common/patches/linux/6.6.143/0018-dcp-to-support-otp-crypto-keys-2of2.patch>.
 
 #### Sound driver
 Sound drivers for old Linux kernels (<4.3) can be found here <https://github.com/ITserve/imx23-audio> and here <https://github.com/archlinuxarm/PKGBUILDs/tree/c057ac8267323a3b71394593a742887334fe5275/core/linux-armv5>. Due to a massive rework of the ALSA framework in the Linux kernel around 4.4, these patches cannot be reapplied as-is.
@@ -1477,9 +1481,9 @@ Simple mixer control 'Right ADC Mux',0
 Playback sometimes got stuck, possibly due to [Erratum 2349](https://www.nxp.com/docs/pcn_attachments/15506_IMX23CE_Rev4.pdf#G363485). The hang was fixed by starting DMA before setting the audio `RUN` bit and stopping DMA before stopping the converter.
 
 #### TV-out
-TV-out did not work in the initial Olinuxino test and did not seem to be the highest priority. But leaving yet another peripheral unsupported would have been too easy, wouldn't it? 😜 So, for the first time in my life I've asked AI for help on driver forward-porting and writing this chapter. Jumping ahead, after leaving the AI to work for 15 minutes, I booted the board with the new driver. On the first attempt, I could already see a blurry Linux penguin in the wrong colours! It took only another hour to fix the colours and centre the picture.
+TV-out did not work in the initial Olinuxino test and did not seem to be the highest priority. But leaving yet another peripheral unsupported would have been too easy, wouldn't it? 😜 So, for the first time in my life, I asked AI to help with driver forward-porting and writing this chapter. Jumping ahead, after letting it work for 15 minutes, I booted the board with the new driver and, on the first try, saw a blurry Linux penguin in the wrong colours! It took only another hour to fix the colours and centre the picture.
 
-Of course, having patches is not quite the same as having a picture on the TV. Composite output has been confirmed using a composite-to-HDMI converter and the [xaelsouth port of fbDoom](https://github.com/xaelsouth/fbdoom). But fbDoom is another story and deserves an article of its own. 
+Of course, having patches is not quite the same as having a picture on the TV. Composite output has been confirmed using a composite-to-HDMI converter and the [xaelsouth port of fbDoom](https://github.com/xaelsouth/fbdoom). But fbDoom is another story and deserves an [article of its own](On-fbDoom).
 
 > [!NOTE]
 > Not being a Linux driver developer or a graphics stack specialist and not knowing NTSC or PAL specifics, I don't want to know how much time I would have spent doing that myself: days, weeks, months, maybe a year?.. So, hell yeah - I was impressed too!
