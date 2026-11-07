@@ -37,9 +37,13 @@ cd fbdoom
 make CROSS_COMPILE=arm-linux-gnueabihf-
 ```
 
-By default, the game renders internally at 320×200 and fits the picture to the display while preserving its aspect ratio. Pass `-hires` (or `-res 640x400`) to render at 640×400 for finer geometry; textures and sprites are still scaled up, and the higher resolution requires about four times the pixel work. On the i.MX23, performance can reach up to 50 FPS at 320×240 output, and about 20 FPS with hires enabled. Actual frame rates depend on the scene and configuration. The `-scale` option keeps the same window size at either resolution. High-resolution rendering has not been tested with the PXP/i.MX23 path. On framebuffer displays, use `-stretch` to fill the screen instead of preserving the aspect ratio, or `-scaling N` to choose a smaller integer-scaled viewport. The X11 version supports window scaling and fullscreen mode. The framebuffer build needs access to `/dev/fb0` and a keyboard device under `/dev/input/event*`; a mouse is optional. Device permissions therefore need to be set up for the user running the game.
+On framebuffer displays, use `-stretch` to fill the screen instead of preserving the aspect ratio, or `-scaling N` to choose a smaller integer-scaled viewport. The X11 version supports window scaling and fullscreen mode. The framebuffer build needs access to `/dev/fb0` and a keyboard device under `/dev/input/event*`; a mouse is optional. Device permissions therefore need to be set up for the user running the game.
 
 As in other DOOM source ports, the engine needs a game data file (an IWAD) to play. The original DOOM shareware IWAD is still available online from various archives; use a legitimate copy and check the source and terms before downloading. The usual options are supported, including `-iwad`, `-file` for add-on PWADs, `-skill`, `-warp`, and `-playdemo`. W/S move forward and backward, A/D strafe, and the arrow keys turn by default.
+
+## High-resolution rendering
+
+By default, the game renders internally at 320×200 and fits the picture to the display while preserving its aspect ratio. Pass `-hires` (or `-res 640x400`) to render at 640×400 for finer geometry; textures and sprites are still scaled up, and the higher resolution requires about four times the pixel work. On the i.MX23, performance can reach up to 50 FPS at 320×240 output, and about 20 FPS with hires enabled. Actual frame rates depend on the scene and configuration. The `-scale` option keeps the same window size at either resolution.
 
 ## Making use of the i.MX23 PXP
 
