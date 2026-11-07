@@ -4,11 +4,13 @@
 
 [fbDOOM](https://github.com/xaelsouth/fbDOOM) is an adaptation of the original DOOM engine for devices where a conventional desktop graphics stack may not be available. Instead of depending on SDL or OpenGL, its Linux build can render directly to the framebuffer and read input from Linux event devices. There is also an X11 software backend for desktop testing.
 
-The project is especially interesting as a way to bring a familiar game to small and unusual displays. Its README lists plain Linux framebuffer systems, a Siglent SSA 3021X Spectrum Analyzer, Frosted OS, Kinco Green Series GL070HE and MT4434TE HMIs, and NXP i.MX23 boards among its targets.
+I created this fork of [maximevince/fbDOOM](https://github.com/maximevince/fbDOOM), mainly to experiment with the [i.MX23](On-iMX23) and its Pixel Pipeline (PXP) as a 2D image-processing accelerator. fbDOOM gives me a familiar workload for exploring some interesting hardware features, while the game itself remains software-rendered.
 
 ## Where it comes from
 
 This is a fork of [maximevince/fbDOOM](https://github.com/maximevince/fbDOOM), Maxime Vince's framebuffer port, which in turn builds on the original id Software DOOM source release. The fork keeps the minimal-dependency approach and extends it with the i.MX23 PXP/DRM video path, OPL music emulation for CPUs without an FPU, and the optional rendering features described below. The music code comes from [Chocolate Doom](https://www.chocolate-doom.org).
+
+The project supports small and unusual displays. Its README lists plain Linux framebuffer systems, a Siglent SSA 3021X Spectrum Analyzer, Frosted OS, Kinco Green Series GL070HE and MT4434TE HMIs, and, more recently, NXP i.MX23 boards among its targets.
 
 > [!NOTE]
 > The changes in this fork were made exclusively by AI. I don't claim any credit for that work. Credit for the underlying code belongs to id Software, Chocolate Doom, and the upstream fbDOOM authors.
