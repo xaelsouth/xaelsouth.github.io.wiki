@@ -1,4 +1,5 @@
 # On fbDOOM
+<!-- tags: embedded, Linux, framebuffer, DOOM -->
 
 [fbDOOM](https://github.com/xaelsouth/fbDOOM) is an adaptation of the original DOOM engine for devices where a conventional desktop graphics stack may not be available. Instead of depending on SDL or OpenGL, its Linux build can render directly to the framebuffer and read input from Linux event devices. There is also an X11 software backend for desktop testing.
 

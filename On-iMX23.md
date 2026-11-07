@@ -1,4 +1,5 @@
 # On iMX23
+<!-- tags: embedded, Linux, i.MX23, Buildroot -->
 
 Why bother with such rusty stuff at all? Just for fun. Kind of attached to fixing broken or incomplete things. Perhaps two and a half people might find this helpful too.
 

@@ -1,4 +1,5 @@
 # On mbusdec and rtl-wmbus
+<!-- tags: embedded, Linux, Wireless M-Bus, C -->
 
 [rtl-wmbus](https://github.com/xaelsouth/rtl-wmbus) receives Wireless M-Bus
 signals from an SDR and turns them into telegrams. What if you want to inspect
