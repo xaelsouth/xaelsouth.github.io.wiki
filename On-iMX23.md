@@ -13,6 +13,9 @@ Recently, whilst tidying up my stuff after moving into a new house, I found two 
 The experiments below use the Buildroot branch above; the captured EVK logs
 show Linux 6.6.143 and U-Boot 2024.04. Here is a quick summary; the Olinuxino
 results are from the initial SD-card boot, before the later driver work.
+The patches originally developed for U-Boot 2024.04 were subsequently
+forward-ported to U-Boot 2027.01-rc1 in the
+[i.MX23 U-Boot branch](https://github.com/xaelsouth/u-boot/tree/feature/imx23).
 
 | Board | Working or demonstrated | Limitations and untested features |
 | --- | --- | --- |
@@ -92,7 +95,7 @@ That did not go well. Also, only `HTLC` appears on the debug console. Nothing el
 
 ... here I was digging for three half-days ...
 
-It turns out that something in U-Boot SPL must have gone wrong with the RAM size detection. After applying this [patch](https://github.com/xaelsouth/buildroot/blob/feature/imx23/board/freescale/common/patches/uboot/2024.04/0008-no-ramsize-detection.patch) I can finally see the U-Boot prompt, yay!
+It turns out that something in U-Boot SPL must have gone wrong with the RAM size detection. After applying this [change](https://github.com/xaelsouth/u-boot/commit/f9df305085db21490f46c8233a0b88d0ac607b58) I can finally see the U-Boot prompt, yay!
 ```console
 HTLCLJ
 
@@ -121,7 +124,10 @@ The ```boot``` command would now boot Linux from SD card, which is not exactly w
 
 Another bump came when I wanted to enable the ENC28J60 driver in U-Boot. I remembered U-Boot having this driver (yes, I'm that old), but it had been removed a long time ago due to its incompatibility with device tree and poor quality. And I did not want to bring it back. Maybe later. Maybe. Later. Means never.
 
-The solution to the 'where-to-get-the-Linux-kernel-to-load' problem was to create a bootstream with a preloaded [ITB file](https://docs.u-boot.org/en/v2024.04/usage/fit/howto.html) containing Linux, an initial ramdisk and a device tree. I used the following bootstream template, the [elftosb tool](https://github.com/xaelsouth/buildroot/tree/feature/imx23/package/elftosb) and a **post-build.sh** script to replace %WHATEVER% with the full paths of the associated files:
+> [!NOTE]
+> Update from "never" on 2026-Nov-08: I added both [USB gadget networking](#usb-networking) and [SPI Ethernet support](#spi-ethernet-in-u-boot) to the i.MX23 U-Boot branch.
+
+The solution to 'where-to-get-the-Linux-kernel-to-load' problem was to create a bootstream with a preloaded [ITB file](https://docs.u-boot.org/en/v2024.04/usage/fit/howto.html) containing Linux, an initial ramdisk and a device tree. I used the following bootstream template, the [elftosb tool](https://github.com/xaelsouth/buildroot/tree/feature/imx23/package/elftosb) and a **post-build.sh** script to replace %WHATEVER% with the full paths of the associated files:
 ```text
 options {
 	driveTag = 0x00;
@@ -1061,7 +1067,7 @@ buildroot login:
 ## Hardware and driver findings
 
 ### U-Boot
-#### NAND driver
+#### NAND
 An observant reader might have noticed ```NAND:  4096 MiB``` in the logs above. Well, those logs were captured after the Linux MXS GPMI driver was ported to U-Boot. Several half-days passed between that sentence and the following log with NAND bad blocks. A very rewarding log, though:
 
 > [!WARNING]
@@ -1095,10 +1101,10 @@ OK
 =>
 ```
 
-U-Boot patches related to the NAND subsystem can be found under <https://github.com/xaelsouth/buildroot/tree/feature/imx23/board/freescale/common/patches/uboot/2024.04>. It is a rather long series of patches which, apart from adding NAND support, resolves a few compilation issues and provides a workaround for [Erratum 2847](https://www.nxp.com/docs/pcn_attachments/15506_IMX23CE_Rev4.pdf#G363760), thankfully taken from the Linux kernel sources.
+The [i.MX23 U-Boot branch](https://github.com/xaelsouth/u-boot/tree/feature/imx23) includes changes for the [MXS NAND driver](https://github.com/xaelsouth/u-boot/commit/02978abec3e510be9ddf0ec0b8de02e6c8a32449) and [EVK NAND support](https://github.com/xaelsouth/u-boot/commit/6d7a7027b4f0a3c183cfd217109c5df7381e3552). The driver changes also provide a workaround for [Erratum 2847](https://www.nxp.com/docs/pcn_attachments/15506_IMX23CE_Rev4.pdf#G363760), thankfully taken from the Linux kernel sources.
 
 #### OTP fuses
-Apparently there is [MfgTool](https://github.com/nxp-imx/mfgtools) for burning OTP fuses. However, I never tried using MfgTool since I discovered that U-Boot can do this for me. U-Boot requires a little patch and can write and read fuses just fine: <https://github.com/xaelsouth/buildroot/tree/feature/imx23/board/freescale/common/patches/uboot/2024.04/0002-ocotp-regs.patch>. The example below only reads a fuse; writing OTP fuses is irreversible, so do it carefully if you are going to try this.
+Apparently there is [MfgTool](https://github.com/nxp-imx/mfgtools) for burning OTP fuses. However, I never tried using MfgTool since I discovered that U-Boot can do this for me. The [i.MX23 U-Boot branch enables OCOTP access](https://github.com/xaelsouth/u-boot/commit/0163afefc61b2a4f4851b7dae050682a5d661d51) and can write and read fuses just fine. The example below only reads a fuse; writing OTP fuses is irreversible, so do it carefully if you are going to try this.
 
 ```console
 => fuse read 0 0
@@ -1108,6 +1114,95 @@ Word 0x00000000: 00049f01
 ```
 
 No idea why bank 0 word 0, which is for customer use, is preprogrammed. Maybe Freescale as the board manufacturer was its own 'customer'.
+
+#### I2C
+U-Boot has no driver for the i.MX23 hardware I2C controller, so the EVK [uses GPIO bit-banging](https://github.com/xaelsouth/u-boot/commit/71b005d35172cd099dd9437272bf32ead9d8f0ae) on the same pins instead. Good enough to talk to the 24LC128 EEPROM at address `0x50`:
+
+List the buses, select bus 0, probe it and read the first 32 bytes:
+
+```console
+=> i2c bus
+Bus 0:	i2c-gpio  (active 0)
+   50: eeprom@50, offset len 1, flags 0
+=> i2c dev 0
+Setting bus to 0
+=> i2c probe
+Valid chip addresses: 14 1D 50
+=> i2c md 50 0.2 20
+0000: 4f 9e 66 83 31 10 47 6e c8 66 06 a0 2a fe dd 0e    O.f.1.Gn.f..*...
+0010: 55 4d 9a 46 53 54 4d 50 01 00 00 00 19 00 00 00    UM.FSTMP........
+```
+
+The `0.2` in `i2c md` means offset zero with a two-byte address, as the 24LC128 requires. `20` is the byte count in hexadecimal.
+
+#### SPI Ethernet in U-Boot
+The i.MX23 U-Boot branch eventually got an [ENC28J60 driver](https://github.com/xaelsouth/u-boot/commit/529d9249defd4476d0a765b9b473643aed613bb5) and [EVK support](https://github.com/xaelsouth/u-boot/commit/13f477895405d7ee6274aa199e24f3813e8fb4b5) too. SPI Ethernet shares pins with the SD card, so U-Boot enables it when booted from USB or NAND, not SD. Connect the EVK's Ethernet port to the host and keep using the serial console for U-Boot.
+
+USB Ethernet was already active here. The ENC28J60 had no valid MAC address, so I gave it one and selected it:
+
+```console
+=> net list
+eth0 : ethernet@0 00:00:00:00:00:00
+eth1 : usb_ether de:ad:be:ef:00:01 active
+=> setenv ethaddr 02:23:00:00:00:01
+=> setenv ethact ethernet@0
+=> setenv ethrotate no
+=> setenv ipaddr 192.168.200.2
+=> setenv netmask 255.255.255.0
+=> setenv serverip 192.168.200.1
+```
+
+Use a unique locally administered MAC address for `ethaddr`. With `ethrotate` set to `no`, U-Boot won't fall back to another interface if the selected one fails.
+
+Set up the host's wired interface too. Replace `eth0` with its actual name and pick a different subnet if `192.168.200.0/24` is already in use:
+
+```shell
+# Host PC
+sudo ifconfig eth0 192.168.200.1 netmask 255.255.255.0 up
+```
+
+And back on the EVK:
+
+```console
+=> ping 192.168.200.1
+Using ethernet@0 device
+host 192.168.200.1 is alive
+```
+
+#### USB networking
+No ENC28J60, no problem? Well, you might think so. Anyway, i.MX23 U-Boot branch has a custom [`usbnet` command](https://github.com/xaelsouth/u-boot/blob/feature/imx23/doc/usage/cmd/usbnet.rst) that enables the USB Ethernet gadget and selects `usb_ether`. In this test it used RNDIS.
+
+Connect the EVK's USB device port to a Linux host, keep the serial console handy, and try this in U-Boot:
+
+```console
+=> usbnet
+=> setenv ipaddr 192.168.7.2
+=> setenv netmask 255.255.255.0
+=> setenv serverip 192.168.7.1
+=> ping 192.168.7.1
+Error: ethernet@0 No valid MAC address found.
+high speed config #2: 2 mA, Ethernet Gadget, using RNDIS
+USB RNDIS network up!
+Using usb_ether device
+```
+
+Once the host sees the gadget, find its interface name with `ip link` and set its address. Replace `enxdeadbeef0000` with your interface name, and pick a different subnet if `192.168.7.0/24` is already taken:
+
+```shell
+# Host PC
+sudo ifconfig enxdeadbeef0000 192.168.7.1 netmask 255.255.255.0 up
+ping 192.168.7.2
+```
+
+Back on the EVK, the ping completed once the host interface was up:
+
+```console
+host 192.168.7.1 is alive
+```
+
+The MAC-address error showed up, but USB Ethernet worked anyway. `usbnet` succeeding doesn't mean the host has detected the gadget or that the network is up, so the ping is worth trying.
+
+The gadget uses the USB controller in device mode, so another gadget can't use it at the same time. Switching modes or gadgets needs removal and reinitialisation; I haven't tested that yet.
 
 ### Linux
 Since we have a Linux console, it's time to check the hardware drivers.
