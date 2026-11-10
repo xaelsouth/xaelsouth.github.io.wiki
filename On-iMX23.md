@@ -1207,6 +1207,50 @@ The gadget uses the USB controller in device mode, so another gadget can't use i
 ### Linux
 Since we have a Linux console, it's time to check the hardware drivers.
 
+#### CPU frequency and voltage scaling
+
+The CPU used to sit at one clock all the time, which seemed a bit wasteful.
+Linux now has three CPU operating points, with `cpufreq-dt` changing the CPU
+clock and the on-chip VDDD regulator together:
+
+| CPU clock | VDDD | HCLK with the observed divide-by-3 setting | EMI clock |
+| ---: | ---: | ---: | ---: |
+| 261.82 MHz | 1.275 V | 87.27 MHz | 130.91 MHz |
+| 392.73 MHz | 1.475 V | 130.91 MHz | 130.91 MHz |
+| 454.74 MHz | 1.550 V | 151.58 MHz | 130.91 MHz |
+
+For the three enabled points, 130.91 MHz stays below the manual's EMI limit for
+both package options at these VDDD levels. Luckily,
+despite the 128QFFP SoC package, Olinuxino board has the same operating points.
+
+The tempting 64 MHz point needs 1.05 V, where the reference manual limits EMI
+clock to 96 MHz. The EVK already boots with EMI clock at 130.91 MHz, so we can't
+safely drop to that voltage without first changing that lock, so 64 MHz is left out.
+
+The 360 MHz point is left out because I did not like the reference manual
+recommendation with 120 MHz EMI for that point. 🤷
+
+HCLK is a different story: it's derived from the CPU clock, and the EVK's
+observed divide-by-3 setting makes it change with each point. Those HCLK rates
+are below the corresponding limits in Table 2-15 (see reference manual), but the
+first two don't match the higher HCLK rates recommended for those CPU points in
+Tables 2-12 and 2-13. HBUS isn't dynamically adjusted per OPP yet.
+
+I stepped through all three points on the EVK, both up and back down. The CPU
+divider, PLL fraction and VDDD selector matched the selected operating point;
+the LCD stayed normal what it first did not due my own mistakes. With the
+`ondemand` governor, running simple load test `sha256 /dev/urandom` pushed the
+CPU to 454.74 MHz, then it returned to 261.82 MHz after the load stopped.
+
+The clock driver needed a couple of fixes too. `cpufreq-dt` asks the clock
+framework for rates in whole kHz, while the CPU's PLL divider is fractional.
+The old divider rounding could pick a lower rate than the OPP requested, so
+the i.MX23 CPU PLL divider now rounds to the nearest rate. The clock driver
+also updates the `ARMCACHE` timing when crossing the 64 MHz boundary: the
+manual calls for slower cache timing at 64 MHz and faster timing above it. The
+64 MHz point isn't exposed to CPUFreq now, but this still handles a bootloader
+that could leave the CPU at that rate.
+
 #### OTP fuses
 
 OTP fuses can be accessed as Non-Volatile Memory (NVMEM):
