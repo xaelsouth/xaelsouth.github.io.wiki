@@ -1237,6 +1237,29 @@ OTP fuses can be accessed as Non-Volatile Memory (NVMEM):
 #### USB
 The EVK hardware must be rewired a bit to test USB host mode. Since the USB host driver had been successfully tested with the Olinuxino Mini, I skipped it on the EVK.
 
+##### USB Ethernet
+... okay, USB has been almost skipped. We are going to use USB Ehernet anyway: 
+
+```console
+# modprobe g_ether
+g_ether gadget.0: HOST MAC 6a:fe:09:e3:61:f8
+g_ether gadget.0: MAC ae:ea:1c:9d:2a:2d
+g_ether gadget.0: Ethernet Gadget, version: Memorial Day 2008
+g_ether gadget.0: g_ether ready
+
+# ip addr add 192.168.7.2/24 dev usb0
+ip link set usb0 up
+```
+
+Then on host PC:
+```shell
+# replace enx999999aaaaaa with whatever interface name you get
+sudo ifconfig enx999999aaaaaa 192.168.7.1 netmask 255.255.255.0 up
+PING 192.168.7.2 (192.168.7.2) 56(84) bytes of data.
+# 64 bytes from 192.168.7.2: icmp_seq=1 ttl=64 time=0.967 ms
+```
+BTW, here is the [bugfix](https://github.com/buildroot/buildroot/commit/8e5a80c3da603a995bac11d19d4d4d59fdb3e26a) for the USB gadget getting stall bug while transferring data.
+
 #### NAND driver
 In the device tree I created multiple MTD partitions: boot, u-boot-env, rootfs and data.
 
