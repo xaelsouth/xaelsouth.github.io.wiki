@@ -1205,7 +1205,7 @@ The MAC-address error showed up, but USB Ethernet worked anyway. `usbnet` succee
 The gadget uses the USB controller in device mode, so another gadget can't use it at the same time. Switching modes or gadgets needs removal and reinitialisation; I haven't tested that yet.
 
 ### Linux
-Since we have a Linux console, it's time to check the hardware drivers.
+Since we have a Linux console, it's time to check kernel hardware drivers.
 
 #### CPU frequency and voltage scaling
 
