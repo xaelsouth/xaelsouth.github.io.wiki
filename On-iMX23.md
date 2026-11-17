@@ -120,7 +120,7 @@ Hit any key to stop autoboot:  0
 
 The disadvantage of the patch mentioned above is that the correct RAM size must be hard-coded as **PHYS_SDRAM_1_SIZE**.
 
-The ```boot``` command would now boot Linux from SD card, which is not exactly what I wanted, since Ethernet would still be blocked by the SD card. Also, at this point I couldn't use NAND to load the Linux kernel because the MXS NAND driver for iMX23 was sort of unsupported. Bump.
+The ```boot``` command would now boot Linux from SD card, which is not exactly what I wanted. My goal was using SPI Ethernet to load Linux kernel image via tftp what would be blocked by SD card. Also, at this point I couldn't use NAND to load the Linux kernel because the MXS NAND driver for iMX23 was sort of unsupported. Bump.
 
 Another bump came when I wanted to enable the ENC28J60 driver in U-Boot. I remembered U-Boot having this driver (yes, I'm that old), but it had been removed a long time ago due to its incompatibility with device tree and poor(?) quality. And I did not want to bother with bringing it back. Maybe later. Maybe. Later. Means never.
 
