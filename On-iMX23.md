@@ -481,7 +481,7 @@ What else adds to the complexity?
 * BootROM & security protocols: SoCs use secure boot chains with custom encryption keys, headers, and authentication methods. Tools must package firmware images precisely according to these SoC-enforced constraints => iMX23 bootstream.
 * flashing & recovery mechanisms: recovery modes for unbootable boards rely on SoC-specific ROM codes. Tools use these vendor-developed USB/UART protocols to bypass broken operating systems and push fresh bootloaders.
 
-That's probably why all sensible developers would rather use eMMC with standard tools! (In the meantime, I'm gonna get a t-shirt with the quote "I love eMMC!" on it.)
+That's probably why all sensible developers would rather use eMMC with standard tools! (In the meantime, I'm gonna get a T-shirt with the quote "I love eMMC!" on it.)
 
 ### kobs-ng
 When configured to boot from NAND (DIP switch 0100), the iMX23 searches for a bootstream in a specific format, written to NAND flash using a specific pattern. This pattern is intended to let the SoC boot even if a copy of the bootstream is affected by a bad block.
