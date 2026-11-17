@@ -80,7 +80,7 @@ Windows users might consider [sb_loader](https://github.com/nxp-imx/sb_loader/re
 
 Lucky Linux users like me can use [sb_loader](https://github.com/xaelsouth/buildroot/tree/feature/imx23/package/imx-sb-loader), which is compiled as a host utility. While creating the imx-sb-loader package, I took the liberty of including the [source file](https://raw.githubusercontent.com/Rockbox/rockbox/refs/heads/master/utils/imxtools/sbtools/sbloader.c) in the package. BTW, sbloader.c was developed in 2010, 16 years ago at the time of writing, and still works - very impressive!
 
-With sb_loader ready, I was still missing the bootstream (that vulgar file with an .sb extension) from the build artefacts folder, usually output/images. Turns out, **BR2_TARGET_UBOOT_FORMAT_SB** must be enabled for u-boot.sb to be copied along with the other binaries. With the DIP switch set to 0000 and the debug serial port (115200 8N1) connected using a USB-to-RS232 serial cable, let's boot u-boot.sb:
+With sb_loader ready, I was still missing the bootstream (that ordinary file with an .sb extension) from the build artefacts folder, usually output/images. Turns out, **BR2_TARGET_UBOOT_FORMAT_SB** must be enabled for u-boot.sb to be copied along with the other binaries. With the DIP switch set to 0000 and the debug serial port (115200 8N1) connected using a USB-to-RS232 serial cable, let's boot u-boot.sb:
 ```shell
 # Host PC
 sudo output/imx233_evk/host/bin/sb_loader -d -p hid output/imx233_evk/images/u-boot.sb
