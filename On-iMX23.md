@@ -122,7 +122,7 @@ The disadvantage of the patch mentioned above is that the correct RAM size must 
 
 The ```boot``` command would now boot Linux from SD card, which is not exactly what I wanted, since Ethernet would still be blocked by the SD card. Also, at this point I couldn't use NAND to load the Linux kernel because the MXS NAND driver for iMX23 was sort of unsupported. Bump.
 
-Another bump came when I wanted to enable the ENC28J60 driver in U-Boot. I remembered U-Boot having this driver (yes, I'm that old), but it had been removed a long time ago due to its incompatibility with device tree and poor quality. And I did not want to bring it back. Maybe later. Maybe. Later. Means never.
+Another bump came when I wanted to enable the ENC28J60 driver in U-Boot. I remembered U-Boot having this driver (yes, I'm that old), but it had been removed a long time ago due to its incompatibility with device tree and poor(?) quality. And I did not want to bother with bringing it back. Maybe later. Maybe. Later. Means never.
 
 > [!NOTE]
 > Update from "never" on 2026-Nov-08: I added both [USB gadget networking](#usb-networking) and [SPI Ethernet support](#spi-ethernet-in-u-boot) to the i.MX23 U-Boot branch.
